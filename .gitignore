@@ -1,0 +1,15 @@
+# Private or machine-specific: never commit
+data/
+config.json
+*.key
+*.pem
+*.conf
+.claude/
+
+# Old copies and build output
+_old/
+dist/
+*.pyzw
+__pycache__/
+*.pyc
+tun/target/
