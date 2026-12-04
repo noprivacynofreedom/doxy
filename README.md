@@ -1,8 +1,8 @@
 # Doxy
 Dynamic-Proxy
-Developed by noprivacynofreedom
+Developed by noprivacynofreedom.
 
-A small private proxy app for **Windows 11** and **Linux**. It runs the [mihomo](https://github.com/MetaCubeX/mihomo)
+A small private proxy app for **Windows 11** / **Linux**. It runs the [mihomo](https://github.com/MetaCubeX/mihomo)
 proxy core with servers you add yourself, and shows what your connection is really doing.
 
 Written in Python with tkinter. No Python packages to install.
