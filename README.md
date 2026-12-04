@@ -13,7 +13,7 @@ You need a server of your own, or a link or WireGuard file that someone gave you
    - Windows: [python.org](https://www.python.org/downloads/), with "tcl/tk" ticked.
    - Debian, Ubuntu, Raspberry Pi OS: `sudo apt install python3 python3-tk`
 2. **Install [Clash Verge Rev](https://github.com/clash-verge-rev/clash-verge-rev).** Doxy uses the mihomo core inside it.
-3. **Unpack the Doxy download and install it.**
+3. **[Download Doxy](https://github.com/noprivacynofreedom/doxy/releases/latest)** (Windows zip or Linux tar.gz), unpack it and install it.
    - Windows: double-click `Install.cmd`
    - Linux: `sh install.sh`
 4. **Open Doxy**, go to the **Route** tab, press **Create my setup**.
