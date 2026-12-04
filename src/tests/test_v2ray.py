@@ -1,10 +1,15 @@
 """V2Ray hops (VMess, VLESS) and their share links. Every ID and key here is made up."""
 import base64
 import json
+import shutil
+import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
-from proxy_gui import editor, hops, hopsui, v2ray
+from proxy_gui import editor, hops, hopsui, routing, v2ray
+from proxy_gui.config import Config
+from proxy_gui.core import CoreManager
 from tests import test_startup
 from tests.test_hops import build, seal, unseal
 
@@ -61,6 +66,41 @@ class LinkTests(unittest.TestCase):
             self.assertNotIn(ID, str(caught.exception), link)
 
 
+class ReviewTests(unittest.TestCase):
+    def test_an_unknown_tls_value_is_refused_not_switched_off(self):
+        for value in (True, "reality", "xtls"):
+            with self.assertRaises(ValueError):
+                v2ray.parse_link(vmess_link(tls=value))
+        self.assertTrue(v2ray.parse_link(vmess_link(tls="TLS"))["tls"])
+
+    def test_the_certificate_name_is_kept_without_websocket(self):
+        self.assertEqual(v2ray.parse_link(vmess_link(net="tcp"))["sni"], "front.example.com")
+        self.assertEqual(v2ray.parse_link(vless_link("security=tls&host=a.example.org"))["sni"], "a.example.org")
+
+    def test_a_broken_link_gives_a_message_not_a_crash(self):
+        deep = "vmess://" + base64.b64encode(("[" * 100000).encode()).decode()
+        for link in (vmess_link(port=float("inf")), deep):
+            with self.assertRaises(ValueError):
+                v2ray.parse_link(link)
+
+
+class ScrubTests(unittest.TestCase):
+    def test_the_id_is_wiped_from_the_written_config(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        (tmp / "mihomo.exe").write_bytes(b"MZ")
+        cfg = Config(data_dir=str(tmp), core_path=str(tmp / "mihomo.exe"), clash_mixed_port=47132)
+        routing.save(routing.setup_path(cfg), routing.first_setup(cfg))
+
+        class Failed:
+            returncode, stdout, stderr = 1, "", ""
+
+        manager = CoreManager(cfg, None, run=lambda *a, **k: Failed(), admin_check=lambda: False)
+        with mock.patch.object(manager, "_build_config", lambda *a: json.dumps({"proxies": [{"uuid": ID}]})):
+            manager.start()
+        self.assertNotIn(ID, (tmp / "core" / "config.yaml").read_text(encoding="utf-8"))
+
+
 class ModelTests(unittest.TestCase):
     def form(self, protocol="vmess", **change):
         return {"name": "V", "protocol": protocol, "server": "example.com", "port": 443, "uuid": ID, **change}
@@ -103,6 +143,8 @@ class DialogTests(test_startup.WindowBase):
                                              lambda entries: entries[0].insert(0, vless_link()))
         data = paste(paste(hops.empty()))
         self.assertEqual([h["name"] for h in data["hops"]], ["Node 1", "Node 1 2"])
+        data["hops"][0]["name"] = "NODE 1"      # a different case is still the same name
+        self.assertEqual(len(paste(data)["hops"]), 3)
 
     def test_editing_each_kind_keeps_its_settings(self):
         for link in (vmess_link(), vless_link()):

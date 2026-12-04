@@ -25,17 +25,23 @@ def _vmess(body: str) -> dict:
     try:
         data = json.loads(base64.b64decode(body + "=" * (-len(body) % 4), altchars=b"-_", validate=False))
         host, port, ident = str(data["add"]), int(data["port"]), str(data["id"])
-    except (ValueError, KeyError, TypeError, UnicodeError):
+    except (ValueError, KeyError, TypeError, UnicodeError, OverflowError, RecursionError):
         raise ValueError("This vmess link cannot be read. Copy the whole link again.") from None
     if str(data.get("aid") or "0") != "0":
         raise ValueError("This is an old style VMess link (alterId above 0). Ask for one with alterId 0.")
     transport = _transport(str(data.get("net") or ""))
     if transport == "tcp" and str(data.get("type") or "none") != "none":
         raise ValueError("This link uses TCP header disguise, which Doxy does not support.")
+    tls = str(data.get("tls") or "").lower()
+    if tls not in ("", "none", "tls"):
+        raise ValueError("This link asks for a kind of encryption Doxy does not support for VMess.")
+    sni, front = str(data.get("sni") or ""), str(data.get("host") or "")
+    if tls == "tls" and transport != "ws":
+        sni = sni or front          # the certificate is for this name, and only WebSocket keeps `host`
     return {"name": _name(str(data.get("ps") or ""), "VMess"), "protocol": "vmess", "server": host, "port": port,
             "uuid": ident, "cipher": str(data.get("scy") or "auto"), "transport": transport,
-            "tls": str(data.get("tls") or "") == "tls", "sni": str(data.get("sni") or ""),
-            "host": str(data.get("host") or "") if transport == "ws" else "",
+            "tls": tls == "tls", "sni": sni,
+            "host": front if transport == "ws" else "",
             "path": str(data.get("path") or "") if transport != "tcp" else ""}
 
 
@@ -58,7 +64,8 @@ def _vless(link: str) -> dict:
     transport = _transport(query.get("type", ""))
     path = query.get("serviceName", "") if transport == "grpc" else query.get("path", "") if transport == "ws" else ""
     out = {"name": _name(unquote(parts.fragment), "VLESS"), "protocol": "vless", "server": host, "port": port,
-           "uuid": ident, "transport": transport, "tls": True, "sni": query.get("sni", ""),
+           "uuid": ident, "transport": transport, "tls": True,
+           "sni": query.get("sni", "") or ("" if transport == "ws" else query.get("host", "")),
            "host": query.get("host", "") if transport == "ws" else "", "path": path, "flow": query.get("flow", "")}
     if security == "reality":
         if not query.get("pbk"):

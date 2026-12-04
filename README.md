@@ -7,7 +7,8 @@ Written in Python with tkinter. No Python packages to install.
 
 ## Quick start
 
-You need a server of your own, or a link or WireGuard file that someone gave you. Doxy does not come with one.
+**Doxy comes with no server.** You need your own: follow **[Set up your own server](docs/SERVER_SETUP.md)**, or use a
+link or WireGuard file from someone you trust (they can see where your traffic goes).
 
 1. **Install Python 3.12 or newer**, with tkinter.
    - Windows: [python.org](https://www.python.org/downloads/), with "tcl/tk" ticked.
@@ -81,5 +82,5 @@ The release script stops if a download would contain addresses or names from the
 
 ## Not affiliated
 
-Doxy is not affiliated with mihomo, Clash Verge, Mullvad or Cloudflare. None of them is bundled. No licence has been
-chosen yet, so treat this as shared between friends, without warranty.
+Doxy is not affiliated with mihomo, Clash Verge, Mullvad or Cloudflare. None of them is bundled. Released under the
+[MIT licence](LICENSE), without warranty.

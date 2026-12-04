@@ -139,8 +139,8 @@ def _link_dialog(app, data: dict) -> None:
 
     def add() -> dict:
         form = v2ray.parse_link(link.get())
-        taken, name, n = {h["name"] for h in data["hops"]}, form["name"], 2
-        while form["name"] in taken:        # there is no name box here: number a repeated name
+        taken, name, n = {h["name"].lower() for h in data["hops"]}, form["name"], 2
+        while form["name"].lower() in taken:        # there is no name box here: number a repeated name
             form["name"], n = f"{name[:28].strip()} {n}", n + 1
         return hops.put_hop(data, form)
 

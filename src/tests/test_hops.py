@@ -206,8 +206,8 @@ class MapCheckTests(unittest.TestCase):
         self.assertIn("Madrid", words)
         self.assertNotIn(SS_SECRET, words)
         self.assertEqual(hops.exit_words(build(socks("Pi"))["hops"][0]), "")
-        flagged = build(wg("Exit", vpn=True, location="Perth"))["hops"][0]
-        self.assertIn("Perth", hops.exit_words(flagged))
+        flagged = build(wg("Exit", vpn=True, location="Madrid"))["hops"][0]
+        self.assertIn("Madrid", hops.exit_words(flagged))
 
 
 class RouteChoiceTests(unittest.TestCase):

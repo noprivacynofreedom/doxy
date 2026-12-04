@@ -280,7 +280,7 @@ class CoreManager:
         except (OSError, ValueError, KeyError, TypeError) as exc:
             self.message = f"Core not started. {exc}"
             return self.message
-        if '"private-key"' in prepared or '"password"' in prepared:
+        if any(f'"{key}"' in prepared for key in ("private-key", "password", "uuid")):
             self.secret_file = cfg_file
         cfg_file.write_text(prepared, encoding="utf-8")
         ok, detail = validate_config(core, self.work_dir, cfg_file, run=self.run)

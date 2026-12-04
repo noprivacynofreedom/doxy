@@ -3,7 +3,8 @@ DOXY
 A small private proxy app for Windows 11 and Linux. It runs the mihomo proxy core with servers you add
 yourself, and shows what your connection is really doing.
 
-Nothing in this download is set up for anyone's servers: you add your own.
+Nothing in this download is set up for anyone's servers: you add your own. How to make one:
+https://github.com/noprivacynofreedom/doxy/blob/main/docs/SERVER_SETUP.md
 
 
 You need these two first
@@ -56,7 +57,7 @@ Please know
   that follow the system proxy go through Doxy. Games and some apps ignore it and use your normal connection.
 - Doxy cannot promise there are no leaks. Use its tests, and a browser test such as https://browserleaks.com/webrtc
 - The data folder next to the app holds your keys and logs (which list sites you visited). Never share it.
-- This is shared between friends, without warranty.
+- MIT licence, without warranty.
 
 
 Remove
