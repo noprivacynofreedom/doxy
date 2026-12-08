@@ -151,6 +151,8 @@ class TunDetailTests(test_home.DashboardTests):
         win.data["mullvad"] = "connecting"
         with mock.patch.object(tunservice, "read", return_value={"state": "off", "route": "PI-WARP"}),                 mock.patch.object(tunservice, "start", return_value=(True, "ok")),                 mock.patch.object(home.messagebox, "askyesno", return_value=True),                 mock.patch.object(home.messagebox, "showinfo"),                 mock.patch.object(win, "do_action") as act:
             view.toggle_tun()
+            act.assert_not_called()                     # the VPN stays until TUN is blocking
+            view._maybe_hand_over({"state": "on"})
         act.assert_called_once_with("mullvad_disconnect")
         self.assertTrue(view._restore_vpn)
         view._pending.clear()                 # TUN came on, and now goes off

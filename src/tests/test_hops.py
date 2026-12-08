@@ -202,7 +202,7 @@ class MapCheckTests(unittest.TestCase):
     def test_the_hop_card_shows_what_comes_after_a_relay_without_a_key(self):
         data = build(ss("Relay", mullvad_entry="Entry on the relay", mullvad_exit="Madrid"))
         words = hops.exit_words(data["hops"][0])
-        self.assertIn("Mullvad", words)
+        self.assertIn("VPN", words)
         self.assertIn("Madrid", words)
         self.assertNotIn(SS_SECRET, words)
         self.assertEqual(hops.exit_words(build(socks("Pi"))["hops"][0]), "")
@@ -251,8 +251,9 @@ class PresetTests(unittest.TestCase):
     def test_save_current_then_apply_restores_switches_and_route(self):
         data = hops.set_active(self.data, "Mullvad")
         data = hops.save_preset(data, "Full chain")
+        data = hops.set_active(data, "Pi")
         data = hops.set_enabled(hops.set_enabled(data, "Mullvad", False), "Oracle", False)
-        data = hops.apply_preset(hops.set_active(data, "Pi"), "Full chain")
+        data = hops.apply_preset(data, "Full chain")
         self.assertEqual([h["enabled"] for h in data["hops"]], [True, True, True])
         self.assertEqual(data["active"], "Mullvad")
 
@@ -311,7 +312,7 @@ class VpnStopsTests(unittest.TestCase):
         data = self.chain()
         self.assertEqual(hops.map_names(data, "Mullvad"), ["Raspberry Pi", "Oracle relay"])
         stops = hops.vpn_stops(data, "Mullvad")
-        self.assertEqual([t for t, _ in stops], ["Mullvad entry", "Mullvad exit"])
+        self.assertEqual([t for t, _ in stops], ["VPN entry node", "VPN exit node"])
         self.assertIn("198.51.100.7", stops[0][1])
         self.assertIn("Madrid", stops[1][1])
 
@@ -334,11 +335,11 @@ class VpnStopsTests(unittest.TestCase):
         stops = [(t, "hidden") for t, _ in hops.vpn_stops(data, "Mullvad")]
         nodes, links = layouts.unified(running=True, proxy_ours=True, tun={}, hops=hops.map_names(data, "Mullvad"),
                                        vpn=False, tags={}, route_vpn=stops)
-        self.assertEqual([n.title for n in nodes], ["This PC", "Doxy", "Raspberry Pi", "Oracle relay", "Mullvad entry",
-                                                    "Mullvad exit", "Internet"])
+        self.assertEqual([n.title for n in nodes], ["This PC", "Doxy", "Raspberry Pi", "Oracle relay", "VPN entry node",
+                                                    "VPN exit node", "Internet"])
         keys = [n.key for n in nodes]
         self.assertEqual([(k.a, k.b) for k in links if k.status != "off"], list(zip(keys, keys[1:])))
-        self.assertEqual({n.value for n in nodes if n.title.startswith("Mullvad")}, {"location hidden"})
+        self.assertEqual({n.value for n in nodes if n.title.startswith("VPN")}, {"location hidden"})
         self.assertNotIn("198.51.100.7", repr(nodes) + repr(links))
 
     def test_locations_show_when_revealed_and_a_long_chain_wraps_to_two_rows(self):
@@ -519,7 +520,8 @@ class RelayThroughMullvadTests(unittest.TestCase):
         data = hops.put_hop(hops.empty(), plain, seal=lambda t: "sealed")
         self.assertEqual(hops.map_names(data, "Oracle"), ["Oracle"])
         self.assertEqual(hops.vpn_stops(data, "Oracle"),
-                         [("Mullvad entry", "entry on the relay"), ("Mullvad exit", "Madrid, ES")])
+                         [("VPN entry node", "entry on the relay\ntyped label, not verified"),
+                          ("VPN exit node", "Madrid, ES\ntyped label, not verified")])
         self.assertNotIn('"key"', json.dumps(hops.redacted(data["hops"][0])))
 
     def test_the_labels_must_be_one_short_line(self):

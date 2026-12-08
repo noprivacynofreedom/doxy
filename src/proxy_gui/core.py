@@ -13,6 +13,7 @@ Rules enforced here:
 from __future__ import annotations
 
 import ctypes
+import json
 import re
 import socket
 import subprocess
@@ -300,16 +301,24 @@ class CoreManager:
         self.started_at = time.monotonic()
         threading.Thread(target=self._reader, args=(self.proc,), daemon=True).start()
         self.message = f"Core started (process id {self.proc.pid}). Checking port {self.cfg.clash_mixed_port}..."
+        if self.blocked:
+            self.message = self.blocked
         return self.message
+
+    blocked = ""
 
     def _build_config(self, setup: Path, profile: Path | None, link: tuple[int, str]) -> str:
         """The setup made in the window wins. A Clash profile is used only without one."""
+        self.blocked = ""       # set when the chosen route is missing, so the message can say traffic is blocked
         if setup.is_file():
             self.applied = routing.load(setup)
             saved = hops.load(hops.path_of(self.cfg))   # the hop manager's nodes join the setup (profiles.json)
-            return routing.build_core_config(self.applied, self.cfg.clash_mixed_port, link,
-                                             extra=hops.compile_proxies(saved), active=saved["active"],
-                                             auto=autoroute.load(self.cfg))
+            out = routing.build_core_config(self.applied, self.cfg.clash_mixed_port, link,
+                                            extra=hops.compile_proxies(saved), active=saved["active"],
+                                            auto=autoroute.load(self.cfg))
+            if json.loads(out)["proxy-groups"][0]["proxies"][0] == "REJECT":
+                self.blocked = "The route you chose is switched off or gone, so traffic is blocked. Pick a route."
+            return out
         rules: list[str] = []
         if self.cfg.rules_path:
             rules = extract_prepend_rules(Path(self.cfg.rules_path).read_text(encoding="utf-8", errors="replace"))

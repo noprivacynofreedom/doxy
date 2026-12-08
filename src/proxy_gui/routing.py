@@ -259,7 +259,10 @@ def build_core_config(data: dict, port: int, controller: tuple[int, str] | None 
     # One selector, so the route can be switched live. The route in use is listed first.
     choices = ["DIRECT"] + [s["name"] for s in data["servers"]] + [c["name"] for c in data["chains"]]
     choices += [p["name"] for p in extra]
-    first = active if active in choices else data["active"]
+    first = active or data["active"]
+    if first not in choices:        # the chosen route is switched off or gone: block, never fall back to another
+        choices.append("REJECT")
+        first = "REJECT"
     backup = autoroute.group(auto["routes"], choices) if auto else None
     if backup:
         choices.append(backup["name"])

@@ -235,9 +235,9 @@ def dialog(app, data: dict, old: dict | None = None) -> None:
             fields.update(cipher=box, key=secret_entry(1, "Key"))
             fields["udp"] = switch_row(3, "UDP relay", old.get("udp", True) if same else True)
             fields["mullvad_entry"] = editor._entry(extra, old.get("mullvad_entry", "") if same else "")
-            editor._field(extra, 4, "Mullvad entry label (map, optional)", fields["mullvad_entry"])
+            editor._field(extra, 4, "VPN entry node label (map, optional)", fields["mullvad_entry"])
             fields["mullvad_exit"] = editor._entry(extra, old.get("mullvad_exit", "") if same else "")
-            editor._field(extra, 5, "Mullvad exit label (map, optional)", fields["mullvad_exit"])
+            editor._field(extra, 5, "VPN exit node label (map, optional)", fields["mullvad_exit"])
         elif p in hops.V2RAY:
             fields["uuid"] = secret_entry(0, "ID (UUID)")
 
@@ -280,9 +280,9 @@ def dialog(app, data: dict, old: dict | None = None) -> None:
             fields["location"] = editor._entry(extra, old.get("location", "") if same else "")
             editor._field(extra, 8, "Exit location label (map)", fields["location"])
             fields["mullvad_entry"] = editor._entry(extra, old.get("mullvad_entry", "") if same else "")
-            editor._field(extra, 9, "Then Mullvad entry label (map, optional)", fields["mullvad_entry"])
+            editor._field(extra, 9, "Then VPN entry node label (map, optional)", fields["mullvad_entry"])
             fields["mullvad_exit"] = editor._entry(extra, old.get("mullvad_exit", "") if same else "")
-            editor._field(extra, 10, "Then Mullvad exit label (map, optional)", fields["mullvad_exit"])
+            editor._field(extra, 10, "Then VPN exit node label (map, optional)", fields["mullvad_exit"])
         else:
             fields["username"] = editor._entry(extra, old.get("username", "") if same else "")
             editor._field(extra, 0, "User name" if p == "ssh" else "User name (optional)", fields["username"])

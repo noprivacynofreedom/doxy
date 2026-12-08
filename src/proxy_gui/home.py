@@ -14,7 +14,7 @@ from collections import deque
 from tkinter import messagebox, ttk
 
 from .system import IS_WINDOWS, OS
-from . import advice, autoroute, autoui, exitpick, hops, routes, switchstate, actions, activity, addresses, api, exceptions, exposure, hoptest, layouts, routercheck, modes, routing, scene, tunservice, vpn, vpnview, wgpc
+from . import advice, allowpc, autoroute, autoui, exitpick, hops, routes, switchstate, actions, activity, addresses, api, exceptions, exposure, hoptest, layouts, routercheck, modes, routing, scene, tunservice, vpn, vpnview, wgpc
 from .ui import ACCENT, BAD, BG, BOLD, CARD, FG, HOVER, MUTED, OK, SMALL, WAIT, WARN, Switch, button, label
 
 DOWN_COLOUR, UP_COLOUR = scene.DOWN_COLOUR, scene.UP_COLOUR
@@ -1305,29 +1305,35 @@ class HomeView:
             vpn_on = self.app.data.get("mullvad") in ("connected", "connecting")
             target = "on"
             done, text = tunservice.start()
+            self.app.tun_hand_over = set()   # on the App: this screen is rebuilt on every tab change
             if done and vpn_on:                   # the VPN's own firewall blocks the tunnel: they cannot both run
-                self.app.do_action("mullvad_disconnect")
-                self._restore_vpn = True
-                text += "\nThe VPN was disconnected: it blocks the tunnel, so they cannot run together. It reconnects when TUN is off."
+                self.app.tun_hand_over.add("vpn")
+                text += "\nThe VPN disconnects once TUN is blocking, and reconnects when TUN is off."
             if done and self._proxy_is_ours():   # TUN already captures every program; the proxy only gets in the way
-                self.app._proxy_off()
-                self._restore_proxy = True
-                text += f"\nThe {OS} proxy was turned off because TUN covers every program. It comes back when TUN is off."
+                self.app.tun_hand_over.add("proxy")
+                text += f"\nThe {OS} proxy turns off once TUN is blocking, and comes back when TUN is off."
         elif state in tunservice.PROBLEMS or state == "starting":
-            what = tun["detail"] or tunservice.WORDS[state]
-            answer = messagebox.askyesnocancel("TUN needs attention", f"{tunservice.WORDS[state]}: {what}\n\n"
-                    "Yes: turn TUN off (Windows asks for administrator rights).\nNo: try starting it again.\n"
-                    "Cancel: do nothing." + way_back)
-            if answer is None:
+            choice = allowpc.choose(self.app, tun["route"])     # red warning: what each choice does
+            if choice is None:
                 return
-            target = "off" if answer else "on"
-            done, text = tunservice.stop_elevated(hwnd=self._hwnd()) if answer else tunservice.start()
+            if choice == "allow":
+                target = "off"
+                done, text = allowpc.allow_this_pc_only(self.app.cfg.data_dir, self.app, tun["route"], True,
+                                                        hwnd=self._hwnd())
+            elif choice == "off":
+                target = "off"
+                done, text = tunservice.stop_elevated(hwnd=self._hwnd())
+            else:
+                target = "on"
+                done, text = tunservice.start()
         else:
             if not messagebox.askyesno("Turn TUN off?", "This asks Windows for administrator rights, removes the "
                     "blocking rules and stops the tunnel. Traffic goes back to how it was before." + way_back):
                 return
             target = "off"
             done, text = tunservice.stop_elevated(hwnd=self._hwnd())
+        if done and target == "off":
+            self.app.tun_hand_over = set()
         if done:     # no pop-up here: it would take the focus from the Windows prompt. The switch shows the wait.
             self._want("tun", target, 60.0)
             self.app.footer.configure(text=text)
@@ -1381,6 +1387,19 @@ class HomeView:
     def _proxy_is_ours(self) -> bool:
         enabled, server = self.app.proxy_state
         return enabled and server == f"127.0.0.1:{self.app.cfg.clash_mixed_port}"
+
+    def _maybe_hand_over(self, tun: dict) -> None:
+        """Only these states mean TUN's blocking rules are in place. Before that, switching off the VPN or the proxy
+        would let traffic out unprotected (for example when the route is down and TUN never starts)."""
+        if tun["state"] not in ("on", "route-down", "core-down"):
+            return
+        todo, self.app.tun_hand_over = self.app.tun_hand_over, set()
+        if "vpn" in todo:
+            self.app.do_action("mullvad_disconnect")
+            self._restore_vpn = True
+        if "proxy" in todo and self._proxy_is_ours():
+            self.app._proxy_off()
+            self._restore_proxy = True
 
     def _maybe_restore_proxy(self, tun: dict) -> None:
         """TUN turned the Windows proxy off for the owner: put it back once TUN is really off, if Doxy runs."""
@@ -1447,6 +1466,7 @@ class HomeView:
         if which == "other" and "proxy" not in self._pending:
             self.proxy_sw.set("off", "OTHER PROXY")
         self.proxy_text.configure(text=words, fg=WARN if which == "other" else MUTED)
+        self._maybe_hand_over(tun)
         self._maybe_restore_proxy(tun)
         for mode, b in self.mode_btns.items():
             b.configure(text=mode_label(mode, live.route if running else ""),

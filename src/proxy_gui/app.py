@@ -107,6 +107,7 @@ class App(tk.Tk):
         self.map_grey = not (Path(cfg.data_dir) / "map_grey_off").exists()      # grey out what is not connected
         self.proxy_state: tuple[bool, str] = (False, "")
         self.pi = wgpc.Tunnel(cfg.data_dir)   # the Pi tunnel switch; outlives every screen
+        self.tun_hand_over: set[str] = set()  # VPN and proxy to switch off once TUN is blocking
         self._settle: str | None = None  # waiting for a resize to finish
         self._page_fitted, self._page_width, self._fitted_width = False, 1, 0
         self.saved = state.load(cfg.data_dir)   # how Doxy was left
@@ -609,6 +610,7 @@ class App(tk.Tk):
             shutdown.mark_stopped(self.cfg.data_dir)    # now: the tasks are switched off even if something else fails
         if isinstance(self.view, home.HomeView):        # TUN going off must not bring the proxy or VPN back
             self.view._restore_proxy = self.view._restore_vpn = False
+        self.tun_hand_over = set()
         self.footer.configure(text="Quitting: stopping TUN and the tunnels...")
 
         def wait():

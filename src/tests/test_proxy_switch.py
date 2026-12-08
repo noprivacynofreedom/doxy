@@ -71,6 +71,8 @@ class TunHandsTheProxyBackTests(test_home.DashboardTests):
                 mock.patch.object(home.messagebox, "showinfo"), \
                 mock.patch.object(self.win, "_proxy_off") as off:
             view.toggle_tun()
+            off.assert_not_called()                     # nothing is dropped before TUN is blocking
+            view._maybe_hand_over(self.tun("on"))
         off.assert_called_once_with()
         self.assertTrue(view._restore_proxy)
         self.assertIn("proxy will be turned off", ask.call_args[0][1])
