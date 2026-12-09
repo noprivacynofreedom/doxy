@@ -3,7 +3,7 @@ import math
 import tkinter as tk
 
 BG = "#0D0D0D"
-CARD = "#121212"
+CARD = "#141118"     # Nyx card body
 HOVER = "#1A1A1A"
 FG = "#EEEEEE"
 MUTED = "#AAAAAA"
@@ -18,10 +18,26 @@ TITLE = ("Segoe UI Semibold", 15)
 WARN = "#E0A552"
 LINE = "#292929"
 STAGE = "#07070B"
+# Nyx HUD card look (square card, header strip "NN // NAME" with a badge, purple outline)
+NYX_BODY = "#141118"
+NYX_HEAD = "#181220"
+NYX_LINE = "#3A1F4F"
+NYX_ACCENT = "#A855F7"
+MONO = ("Consolas", 10)
+MONO_BOLD = ("Consolas", 10, "bold")
 
 
 def label(parent, text="", fg=FG, font=FONT, bg=CARD, **kw):
     return tk.Label(parent, text=text, fg=fg, bg=bg, font=font, anchor="w", justify="left", **kw)
+
+
+def card_title(parent, title: str, badge: str = "", bg=CARD):
+    """The Nyx card name: "NN // NAME" in mono, and an optional [BADGE] (for example LIVE)."""
+    row = tk.Frame(parent, bg=bg)
+    tk.Label(row, text=title, fg=NYX_ACCENT, bg=bg, font=MONO_BOLD).pack(side="left")
+    if badge:
+        tk.Label(row, text=f"[{badge}]", fg=OK if badge == "LIVE" else MUTED, bg=bg, font=MONO).pack(side="left", padx=(8, 0))
+    return row
 
 
 def button(parent, text, command, primary=False, bg=None):
@@ -49,21 +65,6 @@ def _picture(width: int, height: int, colour_at) -> tk.PhotoImage:
     image.put("{" + "} {".join(
         " ".join(colour_at(x + 0.5, y + 0.5) for x in range(width)) for y in range(height)) + "}")
     return image
-
-
-def _pill(w: int, h: int, on: bool, colour: str, knob: str, bg: str) -> tk.PhotoImage:
-    """A smooth on/off switch drawn pixel by pixel with soft edges, at the size the screen needs."""
-    r, gap = h / 2, max(2.0, h * 0.125)
-    kr = r - gap
-    kx = w - r if on else r
-
-    def at(x: float, y: float) -> str:
-        dx = max(r - x, 0.0, x - (w - r))
-        body = _edge(math.hypot(dx, y - r) - r)
-        out = _mix(colour, bg, body)
-        k = _edge(math.hypot(x - kx, y - r) - kr)
-        return _mix(knob, out, k) if k else out
-    return _picture(w, h, at)
 
 
 def _ring(size: int, start: int, colour: str, bg: str) -> tk.PhotoImage:

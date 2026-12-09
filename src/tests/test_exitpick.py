@@ -10,7 +10,7 @@ from proxy_gui import exitpick
 
 KEY = "A" * 43 + "="
 NEW = "B" * 43 + "="
-SERVER = {"name": "de-fra-wg-302", "type": "wireguard", "server": "203.0.113.7", "port": 51820, "public-key": NEW}
+SERVER = {"name": "au-bne-wg-302", "type": "wireguard", "server": "203.0.113.7", "port": 51820, "public-key": NEW}
 CONF = f"[Interface]\nPrivateKey = {KEY}\nAddress = 10.64.0.2/32\n[Peer]\nPublicKey = {KEY}\nEndpoint = 198.51.100.1:51820\n"
 NFT = "table ip doxy_mv {\n    meta skuid 999 ip daddr 198.51.100.1 udp dport 51820 accept\n}\n"
 BASH = shutil.which("bash") if os.name != "nt" else next(

@@ -4,9 +4,9 @@ import threading
 import unittest
 
 from proxy_gui.checks import (
-    ProbeError, check_clash_core, check_clash_port, check_clash_service,
+    ProbeError, check_clash_core, check_clash_port,
     check_ssh_tunnel, check_system_proxy, check_warp_route, parse_trace_warp,
-    run_all_checks, socks5_http_get,
+    socks5_http_get,
 )
 from proxy_gui.config import Config
 from proxy_gui.audit import Listener
@@ -53,7 +53,6 @@ def healthy_facts(cfg):
             Listener("TCP", "127.0.0.1", cfg.warp_forward_port, 10, SSH),
         ],
         images={cfg.clash_core_images[0], "explorer.exe"},
-        services={cfg.clash_service_names[0]: "RUNNING"},
         proxy=(True, "127.0.0.1:7897"),
         open_ports={("127.0.0.1", cfg.clash_mixed_port)},
     )
@@ -169,19 +168,8 @@ class IndividualChecksTests(unittest.TestCase):
         self.assertTrue(check_clash_port(self.cfg, healthy_facts(self.cfg)).ok)
         r = check_clash_port(self.cfg, FakeFacts())
         self.assertFalse(r.ok)
-        self.assertEqual(r.action, "launch_clash_gui")
-
-    def test_clash_service_states(self):
-        name = self.cfg.clash_service_names[0]
-        running = FakeFacts(services={name: "RUNNING"})
-        self.assertTrue(check_clash_service(self.cfg, running).ok)
-        stopped = FakeFacts(services={name: "STOPPED"})
-        r = check_clash_service(self.cfg, stopped)
-        self.assertFalse(r.ok)
-        self.assertIn("installed but not running", r.detail)
-        self.assertEqual(r.action, "guide_clash_service")
-        missing = check_clash_service(self.cfg, FakeFacts())
-        self.assertIn("not installed", missing.detail)
+        self.assertIsNone(r.action)
+        self.assertIn("Doxy", r.title)
 
     def test_clash_core(self):
         self.assertTrue(check_clash_core(self.cfg, healthy_facts(self.cfg)).ok)
@@ -195,21 +183,6 @@ class IndividualChecksTests(unittest.TestCase):
         r = check_system_proxy(self.cfg, other)
         self.assertFalse(r.ok)
         self.assertEqual(r.action, "set_system_proxy_clash")
-
-
-class RunAllTests(unittest.TestCase):
-    def test_all_healthy(self):
-        cfg = Config(pi_host="192.168.1.10").validate()
-        results = run_all_checks(cfg, healthy_facts(cfg), lambda: b"HTTP/1.1 200 OK\r\n\r\nwarp=on\n")
-        self.assertEqual(len(results), 6)
-        self.assertTrue(all(r.ok for r in results))
-
-    def test_nothing_running_gives_six_failures_each_with_text(self):
-        cfg = Config(pi_host="192.168.1.10").validate()
-        results = run_all_checks(cfg, FakeFacts(), lambda: (_ for _ in ()).throw(OSError("down")))
-        self.assertFalse(any(r.ok for r in results))
-        for r in results:
-            self.assertTrue(r.explanation, r.id)
 
 
 if __name__ == "__main__":

@@ -221,7 +221,7 @@ class DashboardTests(test_startup.WindowBase):
         self.assertEqual(self.win.footer.cget("text"), "Checked this PC at 10:00:00.")
 
     def test_ip_is_hidden_until_revealed(self):
-        self.win.live.ip = {"ip": "203.0.113.7", "loc": "NO", "colo": "OSL", "warp": "on"}
+        self.win.live.ip = {"ip": "203.0.113.7", "loc": "NZ", "colo": "AKL", "warp": "on"}
         self.win.view.refresh()
         self.assertNotIn("203.0.113.7", self.win.view.ip_text.cget("text"))
         self.win.view.toggle_ip()

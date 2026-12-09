@@ -107,7 +107,6 @@ class WindowTests(test_home.DashboardTests):
         self.assertTrue(view.exception_list.get(0).startswith("▲ "))
         self.assertEqual(info.call_count, 1)
 
-    @unittest.skipUnless((Path(__file__).resolve().parents[2] / "tun/settings.proposal.json").is_file(), "the TUN service is not included")
     def test_apply_writes_a_proposal_and_opens_only_the_service_step(self):
         view = self.win.view
         self.win.exceptions = [STEAM]
@@ -123,7 +122,6 @@ class WindowTests(test_home.DashboardTests):
         step.assert_called_once()
         error.assert_not_called()
 
-    @unittest.skipUnless((Path(__file__).resolve().parents[2] / "tun/settings.proposal.json").is_file(), "the TUN service is not included")
     def test_declining_changes_nothing(self):
         view = self.win.view
         self.win.exceptions = [STEAM]

@@ -151,38 +151,14 @@ def check_clash_port(cfg: Config, facts: SystemFacts) -> CheckResult:
     ok = facts.tcp_open("127.0.0.1", cfg.clash_mixed_port)
     return CheckResult(
         id="clash_port",
-        title=f"Clash Verge mixed port 127.0.0.1:{cfg.clash_mixed_port}",
+        title=f"Doxy core port 127.0.0.1:{cfg.clash_mixed_port}",
         ok=ok,
         detail="port accepts connections" if ok else "nothing is listening",
         explanation=(
-            "Clash Verge is not listening on its proxy port, so apps set to use it cannot connect."
+            "The Doxy core is not listening on its proxy port, so apps set to use it cannot connect. Press Start in Doxy."
             if not ok else ""
         ),
-        action=None if ok else "launch_clash_gui",
-    )
-
-
-def check_clash_service(cfg: Config, facts: SystemFacts) -> CheckResult:
-    states = {name: facts.service_state(name) for name in cfg.clash_service_names}
-    running = [n for n, s in states.items() if s == "RUNNING"]
-    installed = [n for n, s in states.items() if s is not None]
-    ok = bool(running)
-    if ok:
-        detail = f"running: {running[0]}"
-    elif installed:
-        detail = "installed but not running: " + ", ".join(f"{n}={s}" for n, s in states.items() if s)
-    else:
-        detail = "service not installed"
-    return CheckResult(
-        id="clash_service",
-        title=f"Clash Verge {OS} service",
-        ok=ok,
-        detail=detail,
-        explanation=(
-            f"The Clash Verge {OS} service is not running, so Clash cannot start its core with the rights it needs."
-            if not ok else ""
-        ),
-        action=None if ok else "guide_clash_service",
+        action=None,
     )
 
 
@@ -192,14 +168,14 @@ def check_clash_core(cfg: Config, facts: SystemFacts) -> CheckResult:
     ok = bool(found)
     return CheckResult(
         id="clash_core",
-        title="Clash core process (mihomo)",
+        title="Doxy core process (mihomo)",
         ok=ok,
         detail=f"running: {found[0]}" if ok else "no mihomo core process found",
         explanation=(
-            "The Clash core process is not running, so no traffic can be routed through Clash."
+            "The Doxy core process is not running, so no traffic can be routed through it. Press Start in Doxy."
             if not ok else ""
         ),
-        action=None if ok else "launch_clash_gui",
+        action=None,
     )
 
 
@@ -222,17 +198,6 @@ def check_system_proxy(cfg: Config, facts: SystemFacts) -> CheckResult:
         ),
         action=None if ok else "set_system_proxy_clash",
     )
-
-
-def run_all_checks(cfg: Config, facts: SystemFacts, fetch_trace: Callable[[], bytes]) -> list[CheckResult]:
-    pi = [check_ssh_tunnel(cfg, facts), check_warp_route(cfg, fetch_trace)] if cfg.has_pi else []
-    return [
-        *pi,
-        check_clash_port(cfg, facts),
-        check_clash_service(cfg, facts),
-        check_clash_core(cfg, facts),
-        check_system_proxy(cfg, facts),
-    ]
 
 
 def default_trace_fetcher(cfg: Config) -> Callable[[], bytes]:

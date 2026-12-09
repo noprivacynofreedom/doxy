@@ -11,7 +11,7 @@ SETUP = {"servers": [{"name": "PI-DIRECT", "type": "socks5", "server": "127.0.0.
                      {"name": "PI-WARP", "type": "socks5", "server": "127.0.0.1", "port": 1082},
                      {"name": "Far", "type": "socks5", "server": "proxy.example.com", "port": 1080}],
          "chains": [], "active": "PI-WARP", "direct_rules": []}
-HOPS = {"hops": [{"name": "P1", "server": "192.168.1.2", "mullvad_exit": "es-mad"}]}
+HOPS = {"hops": [{"name": "P1", "server": "192.168.1.2", "mullvad_exit": "se-got"}]}
 
 
 class GroupTests(unittest.TestCase):
@@ -36,11 +36,11 @@ class GroupTests(unittest.TestCase):
 
 class SafetyTests(unittest.TestCase):
     def test_order_is_safest_first_and_home_exits_are_never_suggested(self):
-        names = ["PI-DIRECT", "Far", "PI-WARP", "es-mad-wg-401", "P1"]
-        setup = {**SETUP, "servers": SETUP["servers"] + [{"name": "es-mad-wg-401", "server": "203.0.113.5"}]}
+        names = ["PI-DIRECT", "Far", "PI-WARP", "se-got-wg-401", "P1"]
+        setup = {**SETUP, "servers": SETUP["servers"] + [{"name": "se-got-wg-401", "server": "203.0.113.5"}]}
         self.assertEqual(autoroute.ranked(names, setup, HOPS),
-                         ["P1", "es-mad-wg-401", "PI-WARP", "Far", "PI-DIRECT"])
-        self.assertEqual(autoroute.suggested(names, setup, HOPS), ["P1", "es-mad-wg-401"])
+                         ["P1", "se-got-wg-401", "PI-WARP", "Far", "PI-DIRECT"])
+        self.assertEqual(autoroute.suggested(names, setup, HOPS), ["P1", "se-got-wg-401"])
         self.assertEqual(autoroute.suggested(["PI-DIRECT", "Far"], setup, HOPS), [])
 
 

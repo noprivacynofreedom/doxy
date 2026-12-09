@@ -7,15 +7,15 @@ from proxy_gui import editor, exposure, routemap, routing, vpn, vpnview
 from tests import test_startup
 from tests.test_routing import setup_with
 
-RELAYS = """Norway (no)
-\tOslo (osl) @ -36.8, 174.7\u00b0W
-\t\tno-osl-wg-301 (1.2.3.4, ::1) - hosted by X (rented)
-Spain (es)
-\tMadrid (mad) @ 57.7, 11.9
-\t\tes-mad-wg-004 (1.2.3.5, ::2) - hosted by Y (owned)
+RELAYS = """New Zealand (nz)
+\tAuckland (akl) @ -36.8, 174.7\u00b0W
+\t\tnz-akl-wg-301 (1.2.3.4, ::1) - hosted by X (rented)
+Sweden (se)
+\tGothenburg (got) @ 57.7, 11.9
+\t\tse-got-wg-004 (1.2.3.5, ::2) - hosted by Y (owned)
 """
-ANSWERS = {"status": "Connected\n    Relay:  no-osl-wg-301\n    Visible location:  Norway, Oslo. IPv4: 1.1.1.1\n",
-           "relay get": "  Location:  country no\n  Multihop state:  enabled\n  Multihop entry:  city mad, es\n",
+ANSWERS = {"status": "Connected\n    Relay:  nz-akl-wg-301\n    Visible location:  New Zealand, Auckland. IPv4: 1.1.1.1\n",
+           "relay get": "  Location:  country nz\n  Multihop state:  enabled\n  Multihop entry:  city got, se\n",
            "relay list": RELAYS, "lan get": "Local network sharing setting: allow", "lockdown-mode get": "x: off",
            "auto-connect get": "Autoconnect: off", "tunnel get": " Quantum resistance:  on\n DAITA:  true\n",
            "dns get": "Custom DNS: no\nBlock ads: true\nBlock malware: false\n",
@@ -30,13 +30,13 @@ class CommandTests(unittest.TestCase):
     def test_fixed_argument_lists(self):
         self.assertEqual(vpn.command("connect"), ["mullvad", "connect"])
         self.assertEqual(vpn.command("multihop", "on"), ["mullvad", "relay", "set", "multihop", "on"])
-        self.assertEqual(vpn.command("exit-location", "no", "osl"), ["mullvad", "relay", "set", "location", "no", "osl"])
-        self.assertEqual(vpn.command("entry-location", "es"), ["mullvad", "relay", "set", "entry", "location", "es"])
+        self.assertEqual(vpn.command("exit-location", "nz", "akl"), ["mullvad", "relay", "set", "location", "nz", "akl"])
+        self.assertEqual(vpn.command("entry-location", "se"), ["mullvad", "relay", "set", "entry", "location", "se"])
         self.assertEqual(vpn.command("dns-block", "ads"), ["mullvad", "dns", "set", "default", "--block-ads"])
 
     def test_anything_else_is_refused(self):
         for bad in (("account",), ("factory-reset",), ("lan", "off"), ("multihop", "on; calc"),
-                    ("exit-location", "no & calc"), ("exit-location", "--help"), ("dns-block", "everything"),
+                    ("exit-location", "nz & calc"), ("exit-location", "--help"), ("dns-block", "everything"),
                     ("split-add", "C:\\x.bat"), ("split-add", "C:\\missing\\no.exe"), ("tunnel", "rotate-key")):
             with self.assertRaises(ValueError, msg=bad):
                 vpn.command(*bad)
@@ -46,10 +46,10 @@ class CommandTests(unittest.TestCase):
         state = vpn.read_state(lambda argv, **k: (asked.append(argv[1:]), fake_run(argv))[1])
         self.assertTrue(all(a[-1] in ("status", "get", "list") for a in asked), asked)
         self.assertEqual((state["status"], state["multihop"], state["exit"], state["entry"]),
-                         ("connected", "on", ("no", ""), ("es", "mad")))
+                         ("connected", "on", ("nz", ""), ("se", "got")))
         self.assertEqual((state["lan"], state["quantum"], state["daita"], state["blockers"], state["split_apps"]),
                          ("allow", "on", "on", ["ads"], ["C:\\Games\\a.exe"]))
-        self.assertEqual(state["countries"]["no"]["cities"]["osl"]["hosts"], ["no-osl-wg-301"])
+        self.assertEqual(state["countries"]["nz"]["cities"]["akl"]["hosts"], ["nz-akl-wg-301"])
         self.assertNotIn("1.1.1.1", state["where"])
 
 
@@ -80,7 +80,7 @@ class VpnTabTests(test_startup.WindowBase):
                 found[widget.what] = widget
         return found
 
-    SECRETS = ("no-osl-wg-301", "Norway", "Oslo", "Madrid", "Spain", "NO", "ES / MAD")
+    SECRETS = ("nz-akl-wg-301", "New Zealand", "Auckland", "Gothenburg", "Sweden", "NZ", "SE / GOT")
 
     def test_locations_are_hidden_until_an_eye_is_clicked(self):
         text = self.on_screen()
@@ -91,20 +91,20 @@ class VpnTabTests(test_startup.WindowBase):
     def test_each_eye_reveals_only_what_is_beside_it_and_hides_it_again(self):
         self.eyes()["relay"].toggle()
         text = self.on_screen()
-        self.assertIn("no-osl-wg-301", text)
-        self.assertNotIn("Madrid", text)          # the route stays hidden
+        self.assertIn("nz-akl-wg-301", text)
+        self.assertNotIn("Gothenburg", text)          # the route stays hidden
         self.eyes()["route"].toggle()
-        self.assertIn("Madrid (mad)", self.on_screen())
+        self.assertIn("Gothenburg (got)", self.on_screen())
         self.eyes()["relay"].toggle()
         self.eyes()["route"].toggle()
-        self.assertNotIn("no-osl-wg-301", self.on_screen())
-        self.assertNotIn("Madrid", self.on_screen())
+        self.assertNotIn("nz-akl-wg-301", self.on_screen())
+        self.assertNotIn("Gothenburg", self.on_screen())
 
     def test_leaving_the_tab_hides_them_again(self):
         self.eyes()["relay"].toggle()
         self.win.show_tab("home")
         self.win.show_tab("vpn")
-        self.assertNotIn("no-osl-wg-301", self.on_screen())
+        self.assertNotIn("nz-akl-wg-301", self.on_screen())
 
     def test_nothing_runs_without_a_yes(self):
         with mock.patch.object(vpnview.messagebox, "askokcancel", return_value=False), \

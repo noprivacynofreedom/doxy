@@ -22,14 +22,14 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import messagebox
 
-from . import actions, editor, exceptions, home, hoptest, modes, routing, services, shutdown, startup, state, tray, vpn, vpnview, wgpc
+from . import actions, editor, exceptions, home, hoptest, livechain, modes, routing, services, shutdown, startup, state, tray, vpn, vpnview, wgpc
 from .audit import build_report
 from .config import Config, load_config
 from .core import CoreManager
 from .install import chosen_icon, choose_icon, icon_file, install
 from .router import router_overview
 from .system import system_facts, OS
-from .ui import ACCENT, BAD, BG, BOLD, CARD, FG, FONT, HOVER, MUTED, OK, SMALL, TITLE, WAIT, WARN
+from .ui import ACCENT, BAD, BG, BOLD, CARD, FG, FONT, HOVER, MUTED, NYX_LINE, OK, SMALL, TITLE, WAIT, WARN
 from .ui import button as _button, label as _label
 
 try:
@@ -50,11 +50,12 @@ PI_MS = 3_000         # the Pi tunnel switch: one service query, and a ping when
 LIVE_MS = 1_000       # dashboard numbers: asks only Doxy's own core, on this PC
 LIVE_TABS = ("home", "connections")
 
-MAIN_TABS = [("home", "Overview"), ("setup", "Route"), ("vpn", "VPN"), ("connections", "Connections"),
-             ("core", "Logs"), ("settings", "Settings")]
+# Four pages, as in Nyx: what you need daily up front, everything else under Advanced.
+MAIN_TABS = [("home", "Overview"), ("setup", "Route"), ("connections", "Connections")]
 WIDE_PX = 1220        # from here the Overview uses two columns
-DETAIL_TABS = [("status", "Checks"), ("route", "Hop test"), ("leaks", "Leaks"), ("apps", "Apps"),
-               ("control", "Control"), ("history", "History"), ("ports", "Ports")]
+DETAIL_TABS = [("vpn", "VPN"), ("status", "Checks"), ("route", "Hop test"), ("leaks", "Leaks"), ("apps", "Apps"),
+               ("control", "Control"), ("history", "History"), ("ports", "Ports"), ("core", "Logs"),
+               ("settings", "Settings")]
 TABS = MAIN_TABS + DETAIL_TABS
 DETAIL_KEYS = tuple(key for key, _ in DETAIL_TABS)
 
@@ -775,7 +776,7 @@ class App(tk.Tk):
         self.tab_buttons: dict[str, tk.Button] = {}
         for key, text in MAIN_TABS:
             self.tab_buttons[key] = self._tab_button(bar, key, text, FONT)
-        self.diag_button = self._tab_button(bar, "status", "Diagnostics", FONT)
+        self.diag_button = self._tab_button(bar, "status", "Advanced", FONT)
         for key, text in DETAIL_TABS:
             self.tab_buttons[key] = self._tab_button(self.sub_bar, key, text, SMALL)
         self.net_btn = _button(self.sub_bar, "Network tests", self.refresh_network)
@@ -1087,7 +1088,7 @@ class App(tk.Tk):
     def _card(self, parent=None) -> tk.Frame:
         # a thin outline round every panel, to match the wireframe map
         f = tk.Frame(parent or self.inner, bg=CARD, padx=16, pady=12, highlightthickness=1,
-                     highlightbackground="#292929", highlightcolor="#292929")
+                     highlightbackground=NYX_LINE, highlightcolor=NYX_LINE)
         f.pack(fill="x", pady=5, padx=2)
         return f
 
@@ -1202,6 +1203,10 @@ class App(tk.Tk):
         self.view = home.ConnectionsView(self)
 
     def _view_setup(self) -> None:
+        live = tk.Frame(self.inner, bg=livechain.NYX["stage"], padx=12, pady=10, highlightthickness=1,
+                        highlightbackground=livechain.NYX["line"])
+        live.pack(fill="x", pady=5, padx=2)
+        livechain.build(live, self, events=False)
         self.view = editor.RouteTab(self)
 
     def _view_vpn(self) -> None:

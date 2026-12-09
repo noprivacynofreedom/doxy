@@ -15,9 +15,10 @@ from typing import Callable
 
 from . import history, killswitch
 from .checks import (
-    CheckResult, ProbeError, check_clash_core, check_clash_port, check_clash_service,
+    CheckResult, ProbeError, check_clash_core, check_clash_port,
     check_ssh_tunnel, check_system_proxy, check_warp_route, default_trace_fetcher,
 )
+from . import chainproof
 from .config import Config
 from .leaks import run_leak_tests
 from .perapp import classify_apps
@@ -49,11 +50,8 @@ class NetFns:
 def local_checks(cfg: Config, facts) -> list[CheckResult]:
     """Checks that read this PC only. WARP is network, so it is listed as not checked."""
     results = [check_ssh_tunnel(cfg, facts)] if cfg.has_pi else []
-    service = check_clash_service(cfg, facts)
     results += [
         check_clash_port(cfg, facts),
-        # Doxy runs its own core, so a PC without the Clash Verge service has nothing to fix.
-        *([] if service.detail == "service not installed" else [service]),
         check_clash_core(cfg, facts),
         check_system_proxy(cfg, facts),
     ]
@@ -82,12 +80,19 @@ def network_snapshot(cfg: Config, facts, fns: NetFns) -> dict:
         f_dns = pool.submit(facts.dns_servers)
         f_mull = pool.submit(facts.mullvad_status_text) if cfg.mullvad_enabled else None
 
+        relay_on, oracle_ip, via_relay = chainproof.relay_facts(cfg)
+        home = f_direct.result()
+        oracle = chainproof.oracle_step(
+            exit_ip=f_clash.result() if via_relay else None,     # the core's port exits through the active route
+            oracle_ip=oracle_ip, home_ip=home, relay_on=relay_on,
+        )
         route = build_route(
             cfg,
             fetch_direct_ip=lambda: f_direct.result(),
             fetch_socks_ip=lambda port: f_socks.result(),
             fetch_warp_trace=lambda: f_warp.result(),
             mullvad_text=f_mull.result() if f_mull else None,
+            oracle_hop=oracle,
         )
         warp = check_warp_route(cfg, lambda: f_warp.result()).to_dict() if f_warp else None
         leaks = run_leak_tests(

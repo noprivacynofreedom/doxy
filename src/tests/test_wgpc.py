@@ -110,7 +110,6 @@ class TunnelTests(unittest.TestCase):
 
 
 @unittest.skipUnless(sys.platform == "win32", "the PC to Pi tunnel switch is Windows only")
-@unittest.skipUnless((Path(__file__).resolve().parents[2] / "tools/pc/doxy-wg.ps1").is_file(), "the PC tunnel script is not included")
 class SwitchTests(test_startup.WindowBase):
     def setUp(self):
         super().setUp()

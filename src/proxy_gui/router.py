@@ -22,9 +22,3 @@ def router_overview(cfg: Config, tcp_open: Callable[[str, int], bool], dns_serve
     }
 
 
-ROUTER_DNS_STEPS = (
-    "Open the router admin page (use the button) and sign in yourself. The app does not store your password.",
-    "Find the DHCP or DNS setting. Set the primary DNS to your Pi (see the Pi DNS address shown here).",
-    "Save, then reconnect this computer.",
-    "Click Re-check in this app. The DNS leak test should now pass.",
-)

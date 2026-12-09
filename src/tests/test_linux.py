@@ -95,12 +95,9 @@ class NewUserTests(unittest.TestCase):
         self.assertNotIn("warp_route", ids)
         self.assertNotIn("ssh_tunnel", ids)
 
-    def test_no_clash_verge_service_is_not_a_problem(self):
+    def test_clash_verge_service_is_never_checked(self):
         cfg = Config(data_dir=tempfile.gettempdir()).validate()
-        facts = healthy_facts(cfg)
-        self.assertIn("clash_service", [r.id for r in local_checks(cfg, facts)])
-        facts._services = {}
-        self.assertNotIn("clash_service", [r.id for r in local_checks(cfg, facts)])
+        self.assertNotIn("clash_service", [r.id for r in local_checks(cfg, healthy_facts(cfg))])
 
 
 if __name__ == "__main__":

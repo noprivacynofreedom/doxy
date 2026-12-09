@@ -11,13 +11,11 @@ import ctypes
 import subprocess
 import webbrowser
 from dataclasses import dataclass, field
-from pathlib import Path
 
 from . import history, killswitch, linux
 from .config import Config
 from .system import CREATE_NO_WINDOW, IS_WINDOWS, OS
 
-DETACHED_PROCESS = 0x00000008
 
 
 @dataclass(frozen=True)
@@ -46,13 +44,6 @@ ACTIONS: dict[str, Action] = {a.id: a for a in [
         confirm_text="Start the SSH tunnel to your Pi by running your Windows tunnel task. It runs in the background and keeps running after you exit Doxy.",
     ),
     Action(
-        id="launch_clash_gui",
-        title="Open Clash Verge",
-        kind="run",
-        tooltip="Opens the Clash Verge app from the path in config.json. The app then starts its core.",
-        confirm_text="Open the Clash Verge app. It will try to start its proxy core.",
-    ),
-    Action(
         id="set_system_proxy_clash",
         title=f"Point {OS} proxy at Clash",
         kind="run",
@@ -75,20 +66,6 @@ ACTIONS: dict[str, Action] = {a.id: a for a in [
         steps=(
             "On the Pi (via SSH), run: warp-cli status",
             "If it says Disconnected, run: warp-cli connect",
-            "Then click Re-check in this app.",
-        ),
-    ),
-    Action(
-        id="guide_clash_service",
-        title="How to start the Clash service",
-        kind="guide",
-        tooltip="Shows admin steps to start the Clash Verge service. The app does not elevate.",
-        confirm_text="",
-        steps=(
-            *(("Open a terminal as Administrator.", "Run: sc start clash_verge_service",
-               "If the service name is different, run: sc query state= all  and look for Clash.") if IS_WINDOWS else
-              ("Open a terminal.", "Run: sudo systemctl start clash-verge-service",
-               "If the service name is different, run: systemctl list-units | grep -i clash")),
             "Then click Re-check in this app.",
         ),
     ),
@@ -172,15 +149,6 @@ def _start_tunnel(cfg: Config) -> dict:
     return {"ok": True, "message": "Windows accepted the request. The header shows 'Tunnel: on' once it connects."}
 
 
-def _launch_gui(cfg: Config):
-    path = Path(cfg.clash_gui_path)
-    if not path.is_file():
-        raise FileNotFoundError("Clash Verge path in config.json does not exist")
-    if IS_WINDOWS:
-        return subprocess.Popen([str(path)], shell=False, creationflags=DETACHED_PROCESS)
-    return subprocess.Popen([str(path)], shell=False, start_new_session=True)
-
-
 def _set_system_proxy(cfg: Config) -> str:
     if not IS_WINDOWS:
         linux.set_proxy(cfg.clash_mixed_port)
@@ -238,9 +206,6 @@ def _execute(action_id: str, confirm_text: str, cfg: Config) -> dict:
     try:
         if action.id == "start_ssh_tunnel":
             return _start_tunnel(cfg)
-        if action.id == "launch_clash_gui":
-            _launch_gui(cfg)
-            return {"ok": True, "message": "Clash Verge opened. Re-check in a few seconds."}
         if action.id == "set_system_proxy_clash":
             return {"ok": True, "message": _set_system_proxy(cfg)}
         if action.id == "clear_system_proxy":

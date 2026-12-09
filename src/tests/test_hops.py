@@ -200,14 +200,14 @@ class MapCheckTests(unittest.TestCase):
         self.assertIsNone(hops.node_check(True))
 
     def test_the_hop_card_shows_what_comes_after_a_relay_without_a_key(self):
-        data = build(ss("Relay", mullvad_entry="Entry on the relay", mullvad_exit="Madrid"))
+        data = build(ss("Relay", mullvad_entry="Entry on the relay", mullvad_exit="Gothenburg"))
         words = hops.exit_words(data["hops"][0])
         self.assertIn("VPN", words)
-        self.assertIn("Madrid", words)
+        self.assertIn("Gothenburg", words)
         self.assertNotIn(SS_SECRET, words)
         self.assertEqual(hops.exit_words(build(socks("Pi"))["hops"][0]), "")
-        flagged = build(wg("Exit", vpn=True, location="Madrid"))["hops"][0]
-        self.assertIn("Madrid", hops.exit_words(flagged))
+        flagged = build(wg("Exit", vpn=True, location="Perth"))["hops"][0]
+        self.assertIn("Perth", hops.exit_words(flagged))
 
 
 class RouteChoiceTests(unittest.TestCase):
@@ -306,7 +306,7 @@ class PresetTests(unittest.TestCase):
 class VpnStopsTests(unittest.TestCase):
     def chain(self):
         return build(socks("Raspberry Pi"), ss("Oracle relay", detour="Raspberry Pi"),
-                     wg("Mullvad", detour="Oracle relay", vpn=True, location="Madrid, es-mad-wg-401"))
+                     wg("Mullvad", detour="Oracle relay", vpn=True, location="Gothenburg, se-got-wg-401"))
 
     def test_a_vpn_hop_is_drawn_as_entry_and_exit_not_as_a_plain_stop(self):
         data = self.chain()
@@ -314,7 +314,7 @@ class VpnStopsTests(unittest.TestCase):
         stops = hops.vpn_stops(data, "Mullvad")
         self.assertEqual([t for t, _ in stops], ["VPN entry node", "VPN exit node"])
         self.assertIn("198.51.100.7", stops[0][1])
-        self.assertIn("Madrid", stops[1][1])
+        self.assertIn("Gothenburg", stops[1][1])
 
     def test_no_vpn_flag_means_no_vpn_stops(self):
         data = build(socks("Pi"), ss("Oracle", detour="Pi"))
@@ -347,7 +347,7 @@ class VpnStopsTests(unittest.TestCase):
         data = self.chain()
         nodes, links = layouts.unified(running=True, proxy_ours=True, tun={}, hops=hops.map_names(data, "Mullvad"),
                                        vpn=False, tags={}, route_vpn=hops.vpn_stops(data, "Mullvad"), eye="shown")
-        self.assertTrue(any("Madrid" in n.value for n in nodes))
+        self.assertTrue(any("Gothenburg" in n.value for n in nodes))
         self.assertEqual({n.line for n in nodes}, {0, 1})
 
 
@@ -516,12 +516,12 @@ if __name__ == "__main__":
 class RelayThroughMullvadTests(unittest.TestCase):
     def test_a_relay_that_exits_through_mullvad_draws_entry_and_exit_stops_after_itself(self):
         plain = {"name": "Oracle", "protocol": "shadowsocks", "server": "203.0.113.5", "port": 44331,
-                 "cipher": hops.CIPHERS[0], "key": "k", "mullvad_exit": "Madrid, ES"}
+                 "cipher": hops.CIPHERS[0], "key": "k", "mullvad_exit": "Gothenburg, AU"}
         data = hops.put_hop(hops.empty(), plain, seal=lambda t: "sealed")
         self.assertEqual(hops.map_names(data, "Oracle"), ["Oracle"])
         self.assertEqual(hops.vpn_stops(data, "Oracle"),
                          [("VPN entry node", "entry on the relay\ntyped label, not verified"),
-                          ("VPN exit node", "Madrid, ES\ntyped label, not verified")])
+                          ("VPN exit node", "Gothenburg, AU\ntyped label, not verified")])
         self.assertNotIn('"key"', json.dumps(hops.redacted(data["hops"][0])))
 
     def test_the_labels_must_be_one_short_line(self):

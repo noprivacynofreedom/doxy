@@ -38,9 +38,3 @@ def set_state(data_dir: str | Path, enabled: bool) -> dict:
     return state
 
 
-KILL_SWITCH_STEPS = (
-    "The app only records this switch. It does not block anything by itself.",
-    "To block apps that use the proxy when the route drops, an administrator must add firewall rules.",
-    "Open PowerShell as Administrator and review the rules before running them.",
-    "Then click Re-check in this app. Remove the rules with the same tool when you turn the switch off.",
-)

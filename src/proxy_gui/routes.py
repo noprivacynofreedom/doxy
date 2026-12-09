@@ -47,7 +47,8 @@ def build_route(cfg: Config,
                 fetch_direct_ip: Callable[[], str],
                 fetch_socks_ip: Callable[[int], str],
                 fetch_warp_trace: Callable[[], bytes],
-                mullvad_text: str | None) -> dict:
+                mullvad_text: str | None,
+                oracle_hop: Hop | None = None) -> dict:
     hops: list[Hop] = []
 
     direct_ip = _try(fetch_direct_ip)
@@ -91,5 +92,9 @@ def build_route(cfg: Config,
             f"Mullvad reports: {m}.",
         ))
         chain_ok = chain_ok and up
+
+    if oracle_hop is not None:
+        hops.append(oracle_hop)
+        chain_ok = chain_ok and oracle_hop.status != "down"    # "not tested" does not fail the chain
 
     return {"hops": [h.to_dict() for h in hops], "chain_ok": chain_ok}

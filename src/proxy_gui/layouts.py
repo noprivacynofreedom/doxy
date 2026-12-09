@@ -250,7 +250,6 @@ def preview(layout: str, hops: list[str], vpn_hops: int = 1) -> tuple[list[Node]
 
 # ---------- the one map ----------
 ROUTE_PARTS = {"PI-WARP": (True, True), "PI-DIRECT": (True, False)}   # which of Pi, WARP a known route uses
-NO_ROUTE = ("", "DIRECT")
 
 
 def _stops(hops: list[str], has_pi: bool = True) -> list[tuple[str, str, str, bool]]:

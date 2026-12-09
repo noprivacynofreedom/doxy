@@ -53,7 +53,7 @@ class RouteTests(unittest.TestCase):
     def test_mullvad_hop_only_when_enabled(self):
         self.assertEqual(len(self.build()["hops"]), 3)
         self.cfg.mullvad_enabled = True
-        self.assertTrue(self.build(mullvad="Connected to es-mad\n")["chain_ok"])
+        self.assertTrue(self.build(mullvad="Connected to se-got\n")["chain_ok"])
         self.assertFalse(self.build(mullvad="Disconnected\n")["chain_ok"])
 
     def test_mullvad_status_parse(self):

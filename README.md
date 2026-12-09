@@ -9,6 +9,8 @@ Written in Python with tkinter. No Python packages to install.
 
 ## Quick start
 
+**Chain mode (new):** Pi > relay > Mullvad, Separate or Nested (the relay sees only Mullvad ciphertext), Shadowsocks-2022 or VLESS + Reality link, relay switch with Auto pick. See **[Chain mode](docs/NESTED_CHAIN.md)**.
+
 **Doxy comes with no server.** You need your own: follow **[Set up your own server](docs/SERVER_SETUP.md)**, or use a
 link or WireGuard file from someone you trust (they can see where your traffic goes).
 

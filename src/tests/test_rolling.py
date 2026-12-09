@@ -15,18 +15,18 @@ class RollingTests(unittest.TestCase):
 
 
 class ProbeTests(unittest.TestCase):
-    setup_data = {"servers": [{"name": "PI-WARP", "type": "ssh"}, {"name": "es-mad", "type": "wireguard"}],
-                  "chains": [{"name": "via-two", "hops": ["PI-WARP", "es-mad"]}]}
+    setup_data = {"servers": [{"name": "PI-WARP", "type": "ssh"}, {"name": "se-got", "type": "wireguard"}],
+                  "chains": [{"name": "via-mel", "hops": ["PI-WARP", "se-got"]}]}
     hop_data = {"hops": [{"name": "my-wg", "protocol": "wireguard"}, {"name": "my-ss", "protocol": "shadowsocks"}]}
-    options = ["DIRECT", "Auto", "PI-WARP", "es-mad", "via-two", "my-wg", "my-ss"]
+    options = ["DIRECT", "Auto", "PI-WARP", "se-got", "via-mel", "my-wg", "my-ss"]
 
     def test_direct_and_wireguard_are_left_alone(self):
         self.assertEqual(home.probe_names(self.options, "PI-WARP", self.setup_data, self.hop_data),
                          ["PI-WARP", "my-ss"])
 
     def test_the_route_in_use_is_always_probed(self):
-        self.assertEqual(home.probe_names(self.options, "es-mad", self.setup_data, self.hop_data),
-                         ["PI-WARP", "es-mad", "my-ss"])
+        self.assertEqual(home.probe_names(self.options, "se-got", self.setup_data, self.hop_data),
+                         ["PI-WARP", "se-got", "my-ss"])
         self.assertIn("DIRECT", home.probe_names(self.options, "DIRECT", None, {}))
 
 

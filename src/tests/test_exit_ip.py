@@ -4,7 +4,7 @@ from unittest import mock
 
 from proxy_gui import api
 
-TRACE = b"fl=1\nh=1.1.1.1\nip=203.0.113.7\nts=1\nloc=NO\ncolo=OSL\nwarp=on\n"
+TRACE = b"fl=1\nh=1.1.1.1\nip=203.0.113.7\nts=1\nloc=NZ\ncolo=AKL\nwarp=on\n"
 
 
 class FakeReply:

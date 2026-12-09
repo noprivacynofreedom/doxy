@@ -366,8 +366,8 @@ def route_in_use(live_route: str, data: dict, setup: dict | None) -> str:
 
 
 def route_choices(data: dict) -> list[tuple[str, str]]:
-    """(name, words) for each hop that can be the route in use. The words say what it goes THROUGH, so a chained route
-    never reads like the route to its first or last machine alone."""
+    """(name, words) for each hop that can be the route in use. The words say what it goes THROUGH, so a route
+    through the Pi to Oracle never reads like the Pi route or the Oracle machine alone."""
     out = []
     for h in data["hops"]:
         if not h["enabled"]:

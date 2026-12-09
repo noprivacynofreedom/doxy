@@ -107,7 +107,7 @@ def hops(state: dict) -> list[tuple[str, str]]:
 
 
 def _location(text: str) -> tuple[str, str]:
-    """"country no" or "city osl, no" -> (country, city)."""
+    """"country nz" or "city akl, nz" -> (country, city)."""
     codes = re.findall(r"\b[a-z]{2,3}\b", text.replace("country", " ").replace("city", " "))
     country = next((c for c in codes if len(c) == 2), "")
     city = next((c for c in codes if len(c) == 3 and c != "any"), "")

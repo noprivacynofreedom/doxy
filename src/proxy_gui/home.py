@@ -14,14 +14,13 @@ from collections import deque
 from tkinter import messagebox, ttk
 
 from .system import IS_WINDOWS, OS
-from . import advice, allowpc, autoroute, autoui, exitpick, hops, routes, switchstate, actions, activity, addresses, api, exceptions, exposure, hoptest, layouts, routercheck, modes, routing, scene, tunservice, vpn, vpnview, wgpc
-from .ui import ACCENT, BAD, BG, BOLD, CARD, FG, HOVER, MUTED, OK, SMALL, WAIT, WARN, Switch, button, label
+from . import advice, allowpc, autoroute, autoui, chainmode, exitpick, livechain, mapcard, hops, routes, switchstate, actions, activity, addresses, api, exceptions, exposure, hoptest, layouts, routercheck, modes, routing, scene, tunservice, vpn, vpnview, wgpc
+from .ui import ACCENT, BAD, BG, BOLD, CARD, FG, HOVER, MONO, MUTED, OK, SMALL, WAIT, WARN, Switch, button, card_title, label
 
 DOWN_COLOUR, UP_COLOUR = scene.DOWN_COLOUR, scene.UP_COLOUR
 SETUP_COLOUR, TRIP_COLOUR = "#6D28D9", "#F0F0FF"   # opening a connection / one round trip
 GRID = "#292929"
 BIG = ("Segoe UI Semibold", 17)
-HERO = ("Segoe UI Semibold", 14)
 SLOW_MS = 800
 AUTO_PING_S = 5
 
@@ -193,7 +192,6 @@ def verdict(running: bool, live: LiveState) -> tuple[str, str, str]:
 
 
 ACTIVITY_ROWS = 4
-DIRECT_STAYS_S = 6   # the straight-out line stays this long after use, so it does not blink
 
 
 class HomeView:
@@ -207,7 +205,8 @@ class HomeView:
         self._failed: dict = {}       # switch name -> (words, until, target): a change that did not arrive
         self._restore_vpn = False     # TUN disconnected the VPN, so TUN off connects it again
         self._droxy_seen = float("-inf")
-        self._routes(app.inner)           # the proxy in use comes first
+        self._status_core(app.inner)      # the 3 answers: am I safe, where do I come out, what next
+        self._routes(app.inner)           # the proxy in use comes next
         self._path()
         left, right = self._columns()
         self._traffic(left)
@@ -216,6 +215,55 @@ class HomeView:
         self._ip(right)
         self._exposure()
         self.refresh()
+
+    # ----- 00 // STATUS_CORE: the first thing to read -----
+    def _status_core(self, parent):
+        card = self.app._card(parent)
+        head = tk.Frame(card, bg=CARD)
+        head.pack(fill="x")
+        card_title(head, "00 // STATUS_CORE", "LIVE").pack(side="left")
+        rows = tk.Frame(card, bg=CARD)
+        rows.pack(fill="x", pady=(8, 0))
+        self.core_rows = {}
+        for key, name in (("safe", "Safe end to end?"), ("exit", "Comes out at"), ("next", "Do next")):
+            line = tk.Frame(rows, bg=CARD)
+            line.pack(fill="x", pady=2)
+            tk.Label(line, text="> ", fg=OK, bg=CARD, font=MONO).pack(side="left")
+            label(line, name, MUTED, SMALL, width=16).pack(side="left")
+            value = label(line, "-", FG, BOLD, wraplength=900)
+            value.pack(side="left", fill="x")
+            self.core_rows[key] = (line, value)
+        self.next_btn = button(self.core_rows["next"][0], "", lambda: None, primary=True)
+        self._status_core_refresh()
+
+    def _status_core_refresh(self):
+        """Real data only: until the live chain has reported, the answer is "not known yet", never "safe"."""
+        if not hasattr(self, "core_rows"):
+            return
+        # Only a chain check that is already running is read: opening the Overview starts no connection.
+        mon = getattr(self.app, "_live_chain_monitor", None)
+        if mon is None:
+            level, text = "warn", "not known yet: the chain has not been checked since Doxy started"
+        else:
+            level, text = livechain.verdict(mon)
+        colour = {"ok": OK, "warn": WARN, "bad": BAD}[level]
+        self.core_rows["safe"][1].configure(text=text, fg=colour)
+        self.core_rows["exit"][1].configure(text=chainmode.exit_label(self.app.cfg).replace("ROUTE EXIT : ", ""))
+        if mon is None:
+            words, action = "Check the chain now", self._start_chain_check
+        elif mon.tunnel != "on":
+            words, action = "Turn the Pi tunnel on", self.toggle_pi
+        elif mon is not None and mon.mode == "separate":
+            words, action = "Switch to Nested (Chain mode)", lambda: chainmode.open_window(self.app)
+        else:
+            words, action = "Run full check", self.app.run_full_check
+        self.core_rows["next"][1].configure(text="")
+        self.next_btn.configure(text=words, command=action)
+        self.next_btn.pack(side="left")
+
+    def _start_chain_check(self):
+        livechain.shared_monitor(self.app)     # the same read-only check the Live chain view uses
+        self.app.after(1500, self._status_core_refresh)
 
     # ----- layout -----
     def _columns(self):
@@ -236,7 +284,7 @@ class HomeView:
         card = self.app._card(parent)
         head = tk.Frame(card, bg=CARD)
         head.pack(fill="x")
-        label(head, "Delay over time", FG, BOLD).pack(side="left")
+        card_title(head, "04 // DELAY", "").pack(side="left")
         self.auto_btn = Switch(head, self.toggle_auto_ping, label_w=210)
         self.auto_btn.pack(side="right")
         label(card, "One bar per ping (new connection and first reply). Taller is slower; ✕ is a failure.",
@@ -297,7 +345,7 @@ class HomeView:
         card = self.app._card()
         head = tk.Frame(card, bg=CARD)
         head.pack(fill="x")
-        label(head, "Live map", FG, BOLD).pack(side="left")
+        card_title(head, "02 // CHAIN_MAP", "LIVE").pack(side="left")
         self.motion_btn = Switch(head, self.toggle_motion, label_w=130)
         self.motion_btn.pack(side="right")
         self.grey_sw = Switch(head, self.toggle_grey, label_w=170)
@@ -309,8 +357,14 @@ class HomeView:
         self.edit_sw.set("off", "EDIT ROUTE ON MAP")
         self._controls(card)
         self._view_picker(card)
-        self.scene = scene.SceneView(card)
+        self.map_view = Switch(head, self.toggle_map_view, label_w=150)
+        self.map_view.pack(side="right", padx=(0, 18))
+        self.map_view.set("off", "VIEW: 3D MAP")
+        self.map_slot = tk.Frame(card, bg=CARD)
+        self.map_slot.pack(fill="x")
+        self.scene = scene.SceneView(self.map_slot)
         self.scene.pack(fill="x", pady=(8, 4))
+        self.chain_view = None
         self.scene.set_animated(self.app.map_animate)
         self._show_motion_state()
         self.chain_steps = label(card, "", MUTED, SMALL)
@@ -332,6 +386,20 @@ class HomeView:
         self.legend = tk.Canvas(foot, height=18, bg=CARD, highlightthickness=0)
         self.legend.pack(anchor="w")
         self._draw_key(self.legend)
+
+    def toggle_map_view(self):
+        """Switch the map card between the 3D route map and the flat Live chain (Pi > Oracle > Mullvad)."""
+        if self.chain_view is None:
+            self.scene.pack_forget()
+            self.chain_view = tk.Frame(self.map_slot, bg=livechain.NYX["stage"], padx=10, pady=8)
+            self.chain_view.pack(fill="x", pady=(8, 4))
+            livechain.build(self.chain_view, self.app, events=False)
+            self.map_view.set("on", "VIEW: LIVE CHAIN")
+        else:
+            self.chain_view.destroy()
+            self.chain_view = None
+            self.scene.pack(fill="x", pady=(8, 4))
+            self.map_view.set("off", "VIEW: 3D MAP")
 
     def _view_picker(self, card):
         """Which layout the map draws. Picking one only changes the picture, never the connection."""
@@ -532,14 +600,6 @@ class HomeView:
         self.app._run("hoptest-udp", lambda: [hoptest.udp_leak(exit_ip)],
                       lambda r: self._show_results("UDP / WebRTC", r))
 
-    def _pick_view(self, key: str):
-        self.app.map_view = key
-        self.app.render()
-
-    def _now_layout(self) -> str:
-        vpn = self.app.data.get("mullvad") == "connected"
-        return layouts.current(self._proxy_is_ours(), vpn, getattr(self, "_tun", {}).get("state", ""))
-
     def _draw_key(self, c):
         """The legend is drawn with the same marks the map uses."""
         x = 2
@@ -602,7 +662,7 @@ class HomeView:
 
     def _exposure(self):
         card = self.app._card()
-        label(card, "Who can see what", FG, BOLD).pack(anchor="w")
+        card_title(card, "07 // WHO_CAN_SEE").pack(anchor="w")
         label(card, "For traffic going through Doxy on this route. ✓ hidden   ▲ can see   ✕ can read   ? not proven",
               MUTED, SMALL).pack(anchor="w", pady=(2, 6))
         self.grid_canvas = tk.Canvas(card, height=30, bg=CARD, highlightthickness=0)
@@ -899,7 +959,7 @@ class HomeView:
         card = self.app._card(parent)
         head = tk.Frame(card, bg=CARD)
         head.pack(fill="x")
-        label(head, "Live traffic", FG, BOLD).pack(side="left")
+        card_title(head, "03 // LIVE_TRAFFIC", "LIVE").pack(side="left")
         self.pulse = label(head, "", MUTED, SMALL)
         self.pulse.pack(side="right")
         tiles = tk.Frame(card, bg=CARD)
@@ -929,7 +989,7 @@ class HomeView:
         card = self.app._card(parent)
         head = tk.Frame(card, bg=CARD)
         head.pack(fill="x")
-        label(head, "Current proxy", FG, BOLD).pack(side="left")
+        card_title(head, "01 // CURRENT_PROXY", "").pack(side="left")
         button(head, "Ping all", self.ping_all).pack(side="right")
         button(head, "Compare (5 pings each)", self.compare_all).pack(side="right", padx=(8, 0))
         button(head, "Measure delay", self.measure_delay, primary=True).pack(side="right", padx=(8, 0))
@@ -944,7 +1004,9 @@ class HomeView:
         button(head, "Daisy chains and servers", lambda: self.app.show_tab("setup")).pack(side="right", padx=8)
         button(head, "Auto backup", lambda: autoui.open_window(self.app)).pack(side="right")
         if any(h.get("protocol") == "shadowsocks" for h in self._saved_hops().get("hops", [])):   # a relay to point
-            button(head, "Relay exit", lambda: exitpick.open_window(self.app)).pack(side="right", padx=(0, 8))
+            button(head, chainmode.exit_label(self.app.cfg), lambda: exitpick.open_window(self.app)).pack(side="right", padx=(0, 8))
+            button(head, "Chain mode", lambda: chainmode.open_window(self.app)).pack(side="right", padx=(0, 8))
+            button(head, "Live chain", lambda: livechain.open_window(self.app)).pack(side="right", padx=(0, 8))
         self.auto_note = label(card, "", MUTED, SMALL)
         self.auto_note.pack(anchor="w", pady=(4, 0))
         self.route_rows = tk.Frame(card, bg=CARD)
@@ -955,7 +1017,7 @@ class HomeView:
         card = self.app._card(parent)
         head = tk.Frame(card, bg=CARD)
         head.pack(fill="x")
-        label(head, "Website tests (through Doxy's port)", FG, BOLD).pack(side="left")
+        card_title(head, "05 // SITE_CHECKS", "").pack(side="left")
         button(head, "Test all", self.test_sites).pack(side="right")
         grid = tk.Frame(card, bg=CARD)
         grid.pack(fill="x", pady=(6, 0))
@@ -980,7 +1042,7 @@ class HomeView:
         card = self.app._card(parent)
         head = tk.Frame(card, bg=CARD)
         head.pack(fill="x")
-        label(head, "IP information", FG, BOLD).pack(side="left")
+        card_title(head, "06 // IP_INFO", "").pack(side="left")
         button(head, "Check", self.check_ip).pack(side="right")
         self.reveal_btn = button(head, "Reveal", self.toggle_ip)
         self.reveal_btn.pack(side="right", padx=8)
@@ -1420,6 +1482,7 @@ class HomeView:
         app, live = self.app, self.app.live
         running = app.core.running
         app.update_header()
+        self._status_core_refresh()
         tun = self._tun = tunservice.read()
         self._drive("strict", self.strict_sw, "on" if self._is_strict() else "off")
         if self._strict_test and tun["state"] == "on":       # strict is up: prove it, once
@@ -1701,37 +1764,19 @@ class HomeView:
                 checked.append(dataclasses.replace(n, value=result[0], status=result[1]) if result else n)
             nodes = checked
         self.scene.on_node = self.map_click
+        self.scene.is_editing = lambda: bool(self.editing)
         stops = "the Pi or Cloudflare WARP to put it on or off your route; click " if self.app.cfg.has_pi else ""
         self.preview_note.configure(text=f"Click {stops}the VPN to connect or disconnect it." if self.editing else "")
         self._show_scene(nodes, links)
         self.advice_text.configure(text=advice.text(advice.lessons(nodes, links, bool(self._vpn_shields()) or bool(self._route_vpn()))))
-        self.chain_steps.configure(text="\n".join(tags[k][0].replace("\n", " - ") for k in ("first", "exit") if k in tags))
+        steps = "\n".join(tags[k][0].replace("\n", " - ") for k in ("first", "exit") if k in tags)
+        if mapcard.sealed_chain(nodes, links):
+            steps = "LOCKED DOWN: every step is encrypted, sealed end to end.\n" + steps
+        elif mapcard.leak_nodes(nodes, links):
+            steps = "LEAK: the red lightning marks where the tunnel opens. Click it, then its i icon.\n" + steps
+        self.chain_steps.configure(text=steps)
         self.lane_text.configure(text=self.scene.summary() if running or tun.get("state") == "on"
                                  else "Start the core to bring the map to life.")
-
-    def _pc_path(self, running: bool) -> str:
-        """Where Windows is really sending this PC's apps, from the proxy setting as last read."""
-        enabled, _ = self.app.proxy_state
-        if self._proxy_is_ours():
-            return "droxy" if running else "broken"
-        if enabled:
-            return "other"
-        return "normal"
-
-    def _tunnel_down(self) -> bool:
-        """True only when the route's first step is one of the SSH tunnel's ports and ssh.exe, as last
-        checked, is not listening on it."""
-        hops = self._hops()
-        ports = self.app.data.get("ssh_ports")
-        if not hops or ports is None:
-            return False
-        known = {"PI-DIRECT": self.app.cfg.socks_port, "PI-WARP": self.app.cfg.warp_forward_port}
-        host, port = ("127.0.0.1", known[hops[0]]) if hops[0] in known else ("", 0)
-        for server in (self._saved_setup() or {}).get("servers", []):
-            if server["name"] == hops[0]:
-                host, port = server["server"], server["port"]
-        return host == "127.0.0.1" and port in (self.app.cfg.socks_port, self.app.cfg.warp_forward_port) \
-            and port not in ports
 
     def _route_vpn(self) -> list:
         """The route's own VPN stops (entry and exit) from the hop list. Locations stay hidden until the eye is clicked."""

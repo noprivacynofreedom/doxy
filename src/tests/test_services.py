@@ -36,7 +36,7 @@ class SnapshotTests(unittest.TestCase):
         results = local_checks(self.cfg, healthy_facts(self.cfg))
         warp = [r for r in results if r.id == "warp_route"][0]
         self.assertIsNone(warp.ok)
-        self.assertEqual(len(results), 6)
+        self.assertEqual(len(results), 5)
 
     def test_local_snapshot_shape(self):
         snap = local_snapshot(self.cfg, healthy_facts(self.cfg))
